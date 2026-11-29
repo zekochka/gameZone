@@ -1,0 +1,20 @@
+<main class="auth">
+  <div class="auth-visual" aria-hidden="true"><div><gz-icon name="gamepad" /><strong>GAMEZONE</strong><span>Компьютерный клуб</span></div></div>
+  <section class="auth-side">
+    <div class="panel auth-card">
+      <div class="lock-mark"><gz-icon name="user" /></div>
+      <h1>Регистрация</h1>
+      <p class="muted intro">Создайте аккаунт GameZone.</p>
+      <form class="fields" [formGroup]="form" (ngSubmit)="submit()">
+        <label class="field">Логин<input formControlName="login" autocomplete="username" maxlength="32" placeholder="Ваш логин"></label>
+        <label class="field">Никнейм<input formControlName="nickname" autocomplete="nickname" maxlength="32" placeholder="Как вас называть"></label>
+        <label class="field">Пароль<input formControlName="password" type="password" autocomplete="new-password" aria-describedby="password-rules"><span class="hint" id="password-rules">{{ passwordHelp }}</span></label>
+        <label class="field">Подтвердите пароль<input formControlName="confirmation" type="password" autocomplete="new-password"></label>
+        @if (demo) { <p class="hint">Используйте демонстрационный пароль. Он действует до перезагрузки страницы.</p> }
+        @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+        <button class="button primary" type="submit" [disabled]="busy()">{{ busy() ? 'Регистрация…' : 'Зарегистрироваться' }}</button>
+      </form>
+      <p class="auth-link">Уже есть аккаунт? <a class="text-link" routerLink="/login">Войти</a></p>
+    </div>
+  </section>
+</main>
