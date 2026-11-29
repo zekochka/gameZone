@@ -26,6 +26,10 @@
         "serve": {
           "builder": "@angular/build:dev-server",
           "options": { "buildTarget": "gamezone:build:development" }
+        },
+        "test": {
+          "builder": "@angular/build:unit-test",
+          "options": { "tsConfig": "tsconfig.spec.json" }
         }
       }
     }

@@ -15,6 +15,15 @@ export interface User {
   phone: string;
   balance: number;
   totalTopups: number;
+  level?: UserLevel | null;
+}
+
+export interface UserLevel {
+  number: number;
+  name: string;
+  amount: number;
+  next?: number | null;
+  percent: number;
 }
 
 export interface Computer {

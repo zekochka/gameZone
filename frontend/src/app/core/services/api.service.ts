@@ -13,7 +13,7 @@ export class ApiService {
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
         const message = error.error?.message ?? error.error?.error;
-        throw new Error(typeof message === 'string' ? message : 'Запрос не выполнен. Попробуйте ещё раз.');
+        throw new Error(typeof message === 'string' ? message : 'Запрос не выполнен. Попробуйте ещё раз.', { cause: error });
       }
       throw error;
     }

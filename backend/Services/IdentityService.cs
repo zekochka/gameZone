@@ -58,6 +58,10 @@ public static partial class Passwords
 
 public sealed partial class IdentityService(ClubDb db, JwtSettings jwt, TimeProvider clock)
 {
+    private static readonly (long Minimum, string Name)[] Levels =
+    [
+        (0, "Новичок"), (5_000, "Игрок"), (15_000, "Постоянный игрок"), (30_000, "Pro"), (60_000, "Legend")
+    ];
     private const string PasswordHelp = "Пароль должен содержать от 8 до 128 символов, заглавную букву, цифру и спецсимвол.";
     private static readonly string MissingUserHash = Passwords.Hash(Convert.ToBase64String(RandomNumberGenerator.GetBytes(24)));
 
@@ -127,7 +131,16 @@ public sealed partial class IdentityService(ClubDb db, JwtSettings jwt, TimeProv
     }
 
     public static UserDto Profile(User user) => new(user.Id, user.Username, user.Nickname, user.Role,
-        user.Avatar, user.Phone ?? "", user.Balance, user.TotalDeposited);
+        user.Avatar, user.Phone ?? "", user.Balance, user.TotalDeposited,
+        user.Role == Roles.User ? CalculateLevel(user.TotalDeposited) : null);
+
+    private static UserLevelDto CalculateLevel(long amount)
+    {
+        var index = Array.FindLastIndex(Levels, level => amount >= level.Minimum);
+        long? next = index + 1 < Levels.Length ? Levels[index + 1].Minimum : null;
+        var percent = next is { } target ? (decimal)amount / target * 100 : 100;
+        return new(index + 1, Levels[index].Name, amount, next, percent);
+    }
 
     private async Task<User> FindUser(Guid id, CancellationToken ct) =>
         await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw ApiError.Missing("Пользователь не найден.");

@@ -17,7 +17,9 @@ export class UserService {
   private readonly api = inject(ApiService);
   readonly profile = this.auth.user;
   readonly level = computed(() => {
-    const amount = this.profile()?.totalTopups ?? 0;
+    const profile = this.profile();
+    if (profile?.level) return profile.level;
+    const amount = profile?.totalTopups ?? 0;
     const index = Math.max(0, levels.findLastIndex(level => amount >= level.at));
     const next = levels[index + 1]?.at;
     return { number: index + 1, name: levels[index].name, amount, next, percent: next ? Math.min(100, amount / next * 100) : 100 };

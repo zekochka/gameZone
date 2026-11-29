@@ -11,7 +11,8 @@ public sealed record TopupRequest(long Amount, Guid RequestId);
 public sealed record TariffRequest(long WeekdayPrice, long WeekendPrice);
 
 public sealed record UserDto(Guid Id, string Login, string Nickname, string Role, string Avatar, string Phone,
-    long Balance, long TotalTopups);
+    long Balance, long TotalTopups, UserLevelDto? Level);
+public sealed record UserLevelDto(int Number, string Name, long Amount, long? Next, decimal Percent);
 public sealed record AuthDto(string Token, UserDto User);
 public sealed record IntervalDto(DateTime StartsAt, DateTime EndsAt);
 public sealed record ComputerDto(int Id, string Name, string Cpu, string Gpu, string Ram, string Monitor, bool Blocked,
