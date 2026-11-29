@@ -1,7 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { environment } from '../../../environments/environment';
 import { errorMessage } from '../../core/models/gamezone';
 import { UserService } from '../../core/services/user.service';
 import { WalletService, topupLimits } from '../../core/services/wallet.service';
@@ -29,7 +28,7 @@ import { Icon, MoneyPipe } from '../../layout/sidebar/sidebar';
         <aside class="panel section">
           <gz-icon class="wallet-icon" name="wallet" /><h2>Клубный кошелёк</h2>
           <p class="muted">Текущий баланс</p><strong class="balance">{{ (user.profile()?.balance ?? 0) | money }}</strong>
-          @if (demo) { <p class="hint">Демонстрационная оплата. Платёжные реквизиты не нужны.</p> }
+          <p class="hint">Демонстрационная оплата. Платёжные реквизиты не нужны.</p>
         </aside>
       </div>
     </div>
@@ -46,7 +45,6 @@ export class PaymentPage {
   readonly user = inject(UserService);
   private readonly wallet = inject(WalletService);
   private readonly router = inject(Router);
-  readonly demo = environment.useMock;
   readonly presets = [1000, 3000, 5000, 10000];
   readonly limits = topupLimits;
   readonly amount = new FormControl<number | null>(null, [Validators.required, Validators.min(topupLimits.min), Validators.max(topupLimits.max)]);

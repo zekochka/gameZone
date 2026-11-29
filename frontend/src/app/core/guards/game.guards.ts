@@ -1,33 +1,28 @@
 import { inject } from '@angular/core';
-import { CanActivateFn, Router } from '@angular/router';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { AuthService } from '../services/auth.service';
 
-export const authGuard: CanActivateFn = async (_route, state) => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  await auth.restore();
-  return auth.user() ? true : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
-};
+function afterRestore(check: (auth: AuthService, router: Router) => boolean | UrlTree): CanActivateFn {
+  return async () => {
+    const auth = inject(AuthService);
+    const router = inject(Router);
+    try {
+      await auth.restore();
+    } catch {
+      return false;
+    }
+    return check(auth, router);
+  };
+}
 
-export const guestGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  await auth.restore();
-  return auth.user() ? router.createUrlTree(['/booking']) : true;
-};
+export const authGuard = afterRestore((auth, router) =>
+  auth.state() === 'Authenticated' ? true : router.createUrlTree(['/register']));
 
-export const adminGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  await auth.restore();
-  if (!auth.user()) return router.createUrlTree(['/login']);
-  return auth.isAdmin() ? true : router.createUrlTree(['/booking']);
-};
+export const guestGuard = afterRestore((auth, router) =>
+  auth.state() === 'Authenticated' ? router.createUrlTree(['/home']) : true);
 
-export const playerGuard: CanActivateFn = async () => {
-  const auth = inject(AuthService);
-  const router = inject(Router);
-  await auth.restore();
-  if (!auth.user()) return router.createUrlTree(['/login']);
-  return auth.isAdmin() ? router.createUrlTree(['/booking']) : true;
-};
+export const adminGuard = afterRestore((auth, router) =>
+  auth.isAdmin() ? true : router.createUrlTree(['/booking']));
+
+export const playerGuard = afterRestore((auth, router) =>
+  auth.isAdmin() ? router.createUrlTree(['/booking']) : true);

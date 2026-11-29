@@ -19,7 +19,7 @@ export class TariffService {
 
   initialSlot(): BookingSlot {
     const date = new Date();
-    date.setMinutes(60, 0, 0);
+    date.setUTCMinutes(60, 0, 0);
     const tariff = this.tariffs().find(item => item.id === 'three') ?? this.tariffs()[0];
     return { date: localDate(date), time: tariff?.fixedStart ?? localTime(date), tariffId: tariff?.id ?? '' };
   }
@@ -27,11 +27,9 @@ export class TariffService {
   quote(slot: BookingSlot, tariffs = this.tariffs()) {
     const tariff = tariffs.find(item => item.id === slot.tariffId);
     if (!tariff || !/^\d{4}-\d{2}-\d{2}$/.test(slot.date) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time)) return null;
-    const start = new Date(slot.date + 'T' + (tariff.fixedStart ?? slot.time) + ':00');
+    const start = new Date(slot.date + 'T' + (tariff.fixedStart ?? slot.time) + ':00+05:00');
     if (Number.isNaN(start.getTime()) || localDate(start) !== slot.date) return null;
-    const end = new Date(start);
-    if (tariff.fixedStart) end.setHours(start.getHours() + tariff.hours);
-    else end.setTime(start.getTime() + tariff.hours * hourMs);
+    const end = new Date(start.getTime() + tariff.hours * hourMs);
     return { tariff, startsAt: start.toISOString(), endsAt: end.toISOString(), cost: priceFor(tariff, start) };
   }
 

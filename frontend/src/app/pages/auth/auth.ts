@@ -1,6 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { environment } from '../../../environments/environment';
 import { errorMessage, passwordHelp, passwordPattern, passwordsMatch } from '../../core/models/gamezone';
 import { AuthService } from '../../core/services/auth.service';
@@ -15,7 +15,6 @@ import { Icon } from '../../layout/sidebar/sidebar';
 export class LoginPage {
   private readonly auth = inject(AuthService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   readonly demo = environment.useMock;
   readonly busy = signal(false);
   readonly error = signal('');
@@ -41,8 +40,7 @@ export class LoginPage {
     try {
       const { login, password } = this.form.getRawValue();
       await this.auth.login(login, password);
-      const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
-      await this.router.navigateByUrl(returnUrl?.startsWith('/') && !returnUrl.startsWith('//') ? returnUrl : '/booking');
+      await this.router.navigateByUrl('/home', { replaceUrl: true });
     } catch (error) {
       this.error.set(errorMessage(error));
     } finally {
@@ -82,7 +80,7 @@ export class RegisterPage {
     try {
       const { login, nickname, password } = this.form.getRawValue();
       await this.auth.register(login, nickname, password);
-      await this.router.navigateByUrl('/booking');
+      await this.router.navigateByUrl('/home', { replaceUrl: true });
     } catch (error) {
       this.error.set(errorMessage(error));
     } finally {

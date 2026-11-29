@@ -28,7 +28,12 @@ export class WalletService {
       throw new Error('Введите целую сумму от 500 до 100 000 ₸.');
     }
     if (!environment.useMock) {
-      this.auth.setRemoteUser(await this.api.request<User>('POST', '/wallet/topup', { amount }));
+      const key = 'gamezone.pendingTopup.' + user.id + '.' + amount;
+      const requestId = sessionStorage.getItem(key) ?? crypto.randomUUID();
+      sessionStorage.setItem(key, requestId);
+      const profile = await this.api.request<User>('POST', '/wallet/topup', { amount, requestId });
+      sessionStorage.removeItem(key);
+      this.auth.setRemoteUser(profile);
       return;
     }
     await this.store.change(data => applyTransaction(data, user.id, 'topup', amount, 'Пополнение баланса'));

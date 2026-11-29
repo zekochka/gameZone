@@ -105,9 +105,11 @@
   position: relative; display: grid; place-items: center; border: 0; padding: 0; background: transparent; border-radius: .55cqw;
   --badge: #216729; --badge-top: #287936; --badge-stroke: #46884a59;
 }
-.station[data-status=busy], .swatch[data-status=busy] { --badge: #8b2228; --badge-top: #ac3434; --badge-stroke: #cd5a5e7c; }
-.station[data-status=selected], .swatch[data-status=selected] { --badge: #6e20af; --badge-top: #9734cc; --badge-stroke: #d77aff; }
-.station[data-status=blocked], .swatch[data-status=blocked] { --badge: #414259; --badge-top: #565970; --badge-stroke: #74768d75; }
+.station[data-status=Reserved], .swatch[data-status=Reserved] { --badge: #cb9218; --badge-top: #e6ba43; --badge-stroke: #f4d371; }
+.station[data-status=Reserved] .pc-badge { color: #241904; }
+.station[data-status=Occupied], .swatch[data-status=Occupied] { --badge: #8b2228; --badge-top: #ac3434; --badge-stroke: #cd5a5e7c; }
+.station[data-status=Selected], .swatch[data-status=Selected] { --badge: #6e20af; --badge-top: #9734cc; --badge-stroke: #d77aff; }
+.station[data-status=Blocked], .swatch[data-status=Blocked] { --badge: #414259; --badge-top: #565970; --badge-stroke: #74768d75; }
 .desk, .chair { position: absolute; pointer-events: none; transform: scaleX(var(--facing)); }
 .desk {
   left: 5%; top: 4%; width: 74%; height: 91%; border-radius: .31cqw .9cqw .86cqw .32cqw;
@@ -141,7 +143,7 @@
   padding: 0 .6cqw; border-radius: max(4px, .62cqw); font-size: max(10px, 1.08cqw); font-weight: 700;
   box-shadow: 0 .27cqw .49cqw #060708b7; line-height: 1; transform: translateX(calc(-.22cqw * var(--facing)));
 }
-.station[data-status=selected] .pc-badge { box-shadow: 0 0 0 .38cqw #54227e, 0 0 0 .57cqw #ce57f2, 0 0 1.05cqw .43cqw #a726e48a; }
+.station[data-status=Selected] .pc-badge { box-shadow: 0 0 0 .38cqw #54227e, 0 0 0 .57cqw #ce57f2, 0 0 1.05cqw .43cqw #a726e48a; }
 .station:enabled:hover .pc-badge { filter: brightness(1.24); }
 .station:focus-visible { outline-offset: -.12cqw; outline-width: .17cqw; }
 .release { position: absolute; z-index: 4; bottom: 2%; left: 50%; transform: translateX(-50%); padding: .08cqw .4cqw; border-radius: .52cqw; background: #130f1f; color: #f5dde1; white-space: nowrap; font-size: max(9px,.7cqw); }
@@ -164,6 +166,11 @@
 .checkout-error { font-size: .83rem; color: var(--red); }
 .detail-list { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 9px; padding: 13px; background: #12121d; border: 1px solid #302b43; border-radius: 9px; }
 .detail-list dt { color: var(--muted); }.detail-list dd { margin: 0; text-align: right; }
+.tag[data-status=Available] { background: #1c352a; color: #8de4ae; }
+.tag[data-status=Reserved] { background: #443619; color: #f4d371; }
+.tag[data-status=Occupied] { background: #44272e; color: #ffb1b6; }
+.tag[data-status=Blocked] { background: #353647; color: #dee0ed; }
+.booking-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 8px; }
 .timer { color: var(--purple); font-weight: 720; font-variant-numeric: tabular-nums; }
 .dialog-times, .session-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: end; }
 .specs { display: flex; align-items: center; gap: 12px; font-weight: 600; }.specs gz-icon { font-size: 2em; color: var(--purple); }
