@@ -18,6 +18,9 @@ function afterRestore(check: (auth: AuthService, router: Router) => boolean | Ur
 export const authGuard = afterRestore((auth, router) =>
   auth.state() === 'Authenticated' ? true : router.createUrlTree(['/register']));
 
+export const bookingGuard = afterRestore((auth, router) =>
+  auth.state() === 'Authenticated' ? true : router.createUrlTree(['/login']));
+
 export const guestGuard = afterRestore((auth, router) =>
   auth.state() === 'Authenticated' ? router.createUrlTree(['/home']) : true);
 
