@@ -1,4 +1,4 @@
-import { Component, Pipe, PipeTransform, inject, input, viewChild, ElementRef } from '@angular/core';
+import { Component, Pipe, PipeTransform, inject, input, signal, viewChild, ElementRef } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from '../../core/services/auth.service';
@@ -24,12 +24,17 @@ export class MoneyPipe implements PipeTransform {
   imports: [RouterOutlet, RouterLink, RouterLinkActive, Icon, MoneyPipe],
   templateUrl: './sidebar.html',
   styleUrl: './sidebar.css',
+  host: {
+    '[class.public-layout]': 'auth.state() === "Guest"',
+    '[class.redirecting]': 'auth.state() === "Loading" || (auth.state() === "Guest" && activePage() !== "home")',
+  },
 })
 export class Shell {
   readonly auth = inject(AuthService);
   readonly user = inject(UserService);
   private readonly router = inject(Router);
   private readonly content = viewChild<ElementRef<HTMLElement>>('content');
+  readonly activePage = signal('');
   readonly links = [
     { label: 'Главная', icon: 'home', path: '/home' },
     { label: 'Бронь', icon: 'calendar', path: '/booking' },
@@ -45,6 +50,5 @@ export class Shell {
 
   logout() {
     this.auth.logout();
-    void this.router.navigateByUrl('/login');
   }
 }

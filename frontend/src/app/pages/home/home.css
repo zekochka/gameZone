@@ -11,3 +11,4 @@
 .photos { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,230px),1fr)); gap: 16px; }
 figure { margin: 0; overflow: hidden; }figure img { display: block; width: 100%; height: clamp(145px, 16vw, 250px); object-fit: cover; }figcaption { padding: 17px; }figcaption p { margin-top: 5px; }
 .credits { font-size: .8rem; color: var(--soft); margin: 0 0 8px; }
+:host-context(.public-layout) .home-page { max-width: none; }

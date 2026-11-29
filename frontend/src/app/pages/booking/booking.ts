@@ -1,7 +1,8 @@
 import { DatePipe } from '@angular/common';
-import { Component, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { BookingSlot, Computer, computerName, errorMessage, localDate } from '../../core/models/gamezone';
+import { environment } from '../../../environments/environment';
+import { Booking, BookingSlot, Computer, computerName, errorMessage, localDate } from '../../core/models/gamezone';
 import { AdminService } from '../../core/services/admin.service';
 import { AuthService } from '../../core/services/auth.service';
 import { BookingService } from '../../core/services/booking.service';
@@ -35,13 +36,20 @@ export class BookingPage {
   readonly notice = signal('');
   readonly paying = signal(false);
   readonly acting = signal(false);
+  readonly cancelTarget = signal<string | null>(null);
   readonly hours = signal(1);
-  readonly statusLabels = { free: 'Свободен', busy: 'Занят', selected: 'Выбран', blocked: 'Заблокирован' };
+  readonly statusLabels = {
+    Available: 'Свободен',
+    Reserved: 'Забронирован',
+    Occupied: 'Занят',
+    Blocked: 'Заблокирован',
+    Selected: 'Выбран',
+  };
   readonly legend = Object.entries(this.statusLabels);
   readonly computerName = computerName;
   readonly rows = computed(() => [0, 1, 2, 3, 4, 5].map(index => this.computers.computers()
-    .filter(computer => Math.floor((computer.id - 1) / 5) === index)
-    .sort((a, b) => a.id - b.id)));
+    .filter(computer => (computer.positionX ?? Math.floor((computer.id - 1) / 5)) === index)
+    .sort((a, b) => (a.positionY ?? a.id) - (b.positionY ?? b.id))));
   readonly checkoutIssue = computed(() => {
     if (!this.chosen().length) return '';
     return this.slotIssue(this.chosen(), this.quote()) || (this.total() > this.balance() ? 'Недостаточно средств на балансе.' : '');
@@ -53,11 +61,11 @@ export class BookingPage {
   });
   readonly session = computed(() => {
     const id = this.focused()?.id;
-    return id && this.auth.isAdmin() ? this.bookings.session(id) : { current: undefined, next: undefined };
+    return id && this.auth.isAdmin() ? this.bookings.session(id) : { current: undefined, upcoming: [] };
   });
   readonly currentComputer = computed(() => {
     const selected = this.focused();
-    return this.auth.isAdmin() ? this.computers.computers().find(item => item.id === selected?.id) ?? selected : selected;
+    return this.computers.computers().find(item => item.id === selected?.id) ?? selected;
   });
   readonly timer = computed(() => {
     const end = this.session().current?.endsAt;
@@ -68,35 +76,39 @@ export class BookingPage {
   });
 
   constructor() {
+    if (!environment.useMock) {
+      let polling = false;
+      const timer = setInterval(() => {
+        if (polling || !this.auth.user()) return;
+        polling = true;
+        void Promise.allSettled([
+          this.computers.refresh(),
+          this.auth.isAdmin() ? this.bookings.refreshAll() : this.auth.refresh(),
+        ]).finally(() => { polling = false; });
+      }, 5_000);
+      inject(DestroyRef).onDestroy(() => clearInterval(timer));
+    }
     void Promise.all([
       this.computers.refresh(), this.tariffs.refresh(),
-      ...(this.auth.isAdmin() ? [this.bookings.refreshAll(), this.admin.refresh()] : []),
+      ...(this.auth.isAdmin() ? [this.bookings.refreshAll()] : []),
     ]).then(() => {
       if (!this.slot().tariffId) this.updateSlot('tariffId', this.tariffs.initialSlot().tariffId);
     }).catch(error => this.pageError.set(errorMessage(error)));
   }
 
   state(computer: Computer) {
-    if (computer.blocked) return 'blocked';
-    if (this.chosen().includes(computer.id)) return 'selected';
-    const quote = this.quote();
-    if (!this.auth.isAdmin() && quote && this.bookings.checkSlot(computer.id, quote)) return 'busy';
-    return this.computers.status(computer);
+    const status = this.computers.status(computer);
+    return status !== 'Blocked' && !this.auth.isAdmin() && this.chosen().includes(computer.id) ? 'Selected' : status;
   }
 
-  async open(computer: Computer) {
-    if (this.paying() || (!this.auth.isAdmin() && computer.blocked)) return;
+  open(computer: Computer) {
+    if (this.paying() || (!this.auth.isAdmin() && this.computers.status(computer) === 'Blocked')) return;
     this.draft.set({ ...this.slot() });
     this.dialogError.set('');
+    this.cancelTarget.set(null);
     this.hours.set(1);
     this.focused.set(computer);
     this.dialog().nativeElement.showModal();
-    try {
-      const detail = await this.computers.get(computer.id);
-      if (this.focused()?.id === computer.id) this.focused.set(detail);
-    } catch (error) {
-      this.dialogError.set(errorMessage(error));
-    }
   }
 
   close() {
@@ -151,8 +163,22 @@ export class BookingPage {
     }
   }
 
-  nickname(id: string) {
-    return this.admin.users().find(user => user.id === id)?.nickname ?? 'Игрок';
+  nickname(booking: Booking) {
+    return booking.customerNickname ?? this.admin.users().find(user => user.id === booking.userId)?.nickname ?? 'Игрок';
+  }
+
+  async cancelUpcoming(id: string) {
+    if (this.acting() || !this.session().upcoming.some(booking => booking.id === id)) return;
+    this.acting.set(true);
+    this.dialogError.set('');
+    try {
+      await this.bookings.cancel(id);
+      this.cancelTarget.set(null);
+    } catch (error) {
+      this.dialogError.set(errorMessage(error));
+    } finally {
+      this.acting.set(false);
+    }
   }
 
   async operate(action: 'extend' | 'complete' | 'block') {
@@ -164,6 +190,7 @@ export class BookingPage {
     try {
       if (action === 'block') {
         await this.computers.block(computer.id, !computer.blocked);
+        await this.bookings.refreshAll();
       } else if (active) {
         if (action === 'extend') await this.bookings.extend(active.id, this.hours());
         else await this.bookings.complete(active.id);

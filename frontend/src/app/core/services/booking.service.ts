@@ -21,6 +21,8 @@ export class BookingService {
   private readonly clock = inject(ClubClock);
   private readonly remoteMine = signal<Booking[]>([]);
   private readonly remoteAll = signal<Booking[]>([]);
+  private allRequestNumber = 0;
+  private allAppliedRequest = 0;
   readonly now = this.clock.now;
   readonly all = computed(() => {
     if (!this.auth.isAdmin()) return [];
@@ -42,12 +44,17 @@ export class BookingService {
 
   async refreshAll() {
     this.auth.requireAdmin();
-    if (!environment.useMock) this.remoteAll.set(await this.api.request<Booking[]>('GET', '/bookings'));
+    if (environment.useMock) return;
+    const request = ++this.allRequestNumber;
+    const bookings = await this.api.request<Booking[]>('GET', '/bookings');
+    if (request < this.allAppliedRequest) return;
+    this.allAppliedRequest = request;
+    this.remoteAll.set(bookings);
   }
 
   checkSlot(id: number, interval: TimeInterval) {
     const computer = this.computers.computers().find(item => item.id === id);
-    if (!computer || computer.blocked) return computerName(id) + ' заблокирован.';
+    if (!computer || this.computers.status(computer) === 'Blocked') return computerName(id) + ' заблокирован.';
     if (this.computers.intervals(computer).some(item => overlaps(item, interval))) {
       return computerName(id) + ' занят в выбранное время.';
     }
@@ -87,24 +94,26 @@ export class BookingService {
     const user = this.auth.requireUser();
     if (!environment.useMock) {
       await this.api.request('PATCH', '/bookings/' + id + '/cancel');
-      await this.refreshAfterChange();
+      await this.refreshAfterChange(user.role === 'Admin');
       return;
     }
     await this.store.change(data => {
-      const booking = data.bookings.find(item => item.id === id && item.userId === user.id);
+      const booking = data.bookings.find(item => item.id === id && (user.role === 'Admin' || item.userId === user.id));
       if (!booking || withCurrentStatus(booking, Date.now()).status !== 'reserved') {
         throw new Error('Отмена доступна до начала бронирования.');
       }
       booking.status = 'cancelled';
-      applyTransaction(data, user.id, 'refund', booking.cost, 'Отмена брони ' + computerName(booking.computerId));
+      applyTransaction(data, booking.userId, 'refund', booking.cost, 'Отмена брони ' + computerName(booking.computerId));
     });
   }
 
   session(computerId: number) {
-    const items = this.all().filter(item => item.computerId === computerId);
+    if (!this.auth.isAdmin()) return { current: undefined, upcoming: [] };
+    const bookings = environment.useMock ? this.all() : this.remoteAll();
+    const items = bookings.filter(item => item.computerId === computerId);
     return {
       current: items.find(item => item.status === 'active'),
-      next: items.filter(item => item.status === 'reserved').sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0],
+      upcoming: items.filter(item => item.status === 'reserved').sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)),
     };
   }
 

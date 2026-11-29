@@ -1,6 +1,6 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { environment } from '../../../environments/environment';
-import { Computer, TimeInterval, withCurrentStatus } from '../models/gamezone';
+import { Computer, ComputerStatus, TimeInterval } from '../models/gamezone';
 import { ApiService } from './api.service';
 import { AuthService } from './auth.service';
 import { ClubClock, GameStore } from './game-store';
@@ -12,43 +12,44 @@ export class ComputerService {
   private readonly store = inject(GameStore);
   private readonly clock = inject(ClubClock);
   private readonly remote = signal<Computer[]>([]);
+  private requestNumber = 0;
+  private appliedRequest = 0;
 
   readonly computers = computed(() => environment.useMock ? this.store.state().computers : this.remote());
-  readonly active = computed(() => {
+  busyUntil(computer: Computer) {
+    if (!environment.useMock) return computer.busyUntil;
     const now = this.clock.now();
-    return this.store.state().bookings.map(item => withCurrentStatus(item, now)).filter(item => item.status === 'active');
-  });
-
-  busyUntil(computer: Computer, now = this.clock.now()) {
-    const end = environment.useMock ? this.active().find(item => item.computerId === computer.id)?.endsAt : computer.busyUntil;
-    return end && Date.parse(end) > now ? end : undefined;
+    return this.intervals(computer).find(item => Date.parse(item.startsAt) <= now && now < Date.parse(item.endsAt))?.endsAt;
   }
 
-  status(computer: Computer, now = this.clock.now()): 'free' | 'busy' | 'blocked' {
-    return computer.blocked ? 'blocked' : this.busyUntil(computer, now) ? 'busy' : 'free';
+  status(computer: Computer): ComputerStatus {
+    if (!environment.useMock) return computer.status;
+    if (computer.blocked) return 'Blocked';
+    if (this.busyUntil(computer)) return 'Occupied';
+    return this.intervals(computer).length ? 'Reserved' : 'Available';
   }
 
   intervals(computer: Computer): TimeInterval[] {
     return environment.useMock
-      ? this.store.state().bookings.filter(item => item.computerId === computer.id && item.status !== 'cancelled' && item.status !== 'completed')
+      ? this.store.state().bookings.filter(item => item.computerId === computer.id && item.status !== 'cancelled'
+          && item.status !== 'completed' && Date.parse(item.endsAt) > this.clock.now())
       : computer.occupiedIntervals ?? [];
   }
 
   async refresh() {
-    if (!environment.useMock) this.remote.set(await this.api.request<Computer[]>('GET', '/computers'));
-  }
-
-  async get(id: number) {
-    if (!environment.useMock) return this.api.request<Computer>('GET', '/computers/' + id);
-    const computer = this.computers().find(item => item.id === id);
-    if (!computer) throw new Error('Компьютер не найден.');
-    return computer;
+    if (environment.useMock) return;
+    const request = ++this.requestNumber;
+    const computers = await this.api.request<Computer[]>('GET', '/computers');
+    if (request < this.appliedRequest) return;
+    this.appliedRequest = request;
+    this.remote.set(computers);
   }
 
   async block(id: number, blocked: boolean) {
     this.auth.requireAdmin();
     if (!environment.useMock) {
       const saved = await this.api.request<Computer>('PATCH', '/computers/' + id + '/block', { blocked });
+      this.appliedRequest = ++this.requestNumber;
       this.remote.update(list => list.map(item => item.id === id ? saved : item));
       return;
     }

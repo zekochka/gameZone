@@ -3,6 +3,7 @@ import type { AbstractControl } from '@angular/forms';
 export type Role = 'Admin' | 'User';
 export type Avatar = 'phantom' | 'nova' | 'volt';
 export type BookingStatus = 'reserved' | 'active' | 'completed' | 'cancelled';
+export type ComputerStatus = 'Available' | 'Reserved' | 'Occupied' | 'Blocked';
 export type TransactionType = 'topup' | 'payment' | 'refund';
 
 export interface User {
@@ -24,6 +25,10 @@ export interface Computer {
   ram: string;
   monitor: string;
   blocked: boolean;
+  status: ComputerStatus;
+  positionX?: number;
+  positionY?: number;
+  hasBookingConflict?: boolean;
   busyUntil?: string;
   occupiedIntervals?: TimeInterval[];
 }
@@ -41,6 +46,7 @@ export interface Booking extends TimeInterval {
   tariffName: string;
   cost: number;
   status: BookingStatus;
+  customerNickname?: string | null;
 }
 
 export interface Tariff {
@@ -108,15 +114,20 @@ export function withCurrentStatus(booking: Booking, now: number): Booking {
 }
 
 export function localDate(date: Date) {
-  return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+  return clubDate(date).toISOString().slice(0, 10);
 }
 
 export function localTime(date: Date) {
-  return [date.getHours(), date.getMinutes()].map(value => String(value).padStart(2, '0')).join(':');
+  return clubDate(date).toISOString().slice(11, 16);
 }
 
 export function priceFor(tariff: Tariff, date: Date) {
-  return date.getDay() === 0 || date.getDay() === 6 ? tariff.weekendPrice : tariff.weekdayPrice;
+  const day = clubDate(date).getUTCDay();
+  return day === 0 || day === 6 ? tariff.weekendPrice : tariff.weekdayPrice;
+}
+
+function clubDate(date: Date) {
+  return new Date(date.getTime() + 5 * hourMs);
 }
 
 export function errorMessage(error: unknown) {

@@ -49,6 +49,7 @@ export function createDemoData(): DemoData {
     computers: Array.from({ length: 30 }, (_, index) => ({
       id: index + 1, name: computerName(index + 1), cpu: 'Intel Core i5-13400F',
       gpu: 'NVIDIA GeForce RTX 4060', ram: '32 ГБ DDR4', monitor: '24″ · 165 Гц', blocked: index === 29,
+      status: index === 29 ? 'Blocked' : 'Available',
     })),
   };
 }

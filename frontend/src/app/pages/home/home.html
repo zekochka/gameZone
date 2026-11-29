@@ -6,13 +6,13 @@
     <div class="hero-content">
       <p>Компьютерный клуб с 2026 года</p>
       <h2>Играйте в GameZone</h2>
-      <a class="button primary" routerLink="/booking"><gz-icon name="calendar" />Забронировать компьютер</a>
+      <a class="button primary" [routerLink]="auth.user() ? '/booking' : '/register'"><gz-icon name="calendar" />Забронировать компьютер</a>
     </div>
   </section>
   <section class="about panel section">
     <h2>О клубе</h2>
     <p class="muted">В 2026 году GameZone открылся как место, где можно собраться с друзьями на матч или поиграть в одиночку. Сегодня в зале 30 игровых компьютеров, просторные проходы между рядами и зона отдыха для перерывов.</p>
-    @if (computers.computers()[0]; as pc) {
+    @if (auth.user() && computers.computers()[0]; as pc) {
       <div class="equipment">
         <div><gz-icon name="bolt" /><span><strong>{{ pc.cpu }}</strong><small>Процессор</small></span></div>
         <div><gz-icon name="monitor" /><span><strong>{{ pc.gpu }}</strong><small>Видеокарта</small></span></div>

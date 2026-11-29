@@ -22,7 +22,10 @@ export class AdminService {
     if (!environment.useMock) return this.remoteStatistics();
     const data = this.store.state();
     const counts = { free: 0, busy: 0, blocked: 0 };
-    for (const computer of data.computers) counts[this.computers.status(computer)]++;
+    for (const computer of data.computers) {
+      const status = this.computers.status(computer);
+      counts[status === 'Blocked' ? 'blocked' : status === 'Occupied' ? 'busy' : 'free']++;
+    }
     const revenue = data.transactions.reduce((total, item) => item.type === 'topup' ? total : total - item.amount, 0);
     return { total: data.computers.length, ...counts, revenue };
   });

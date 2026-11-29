@@ -1,4 +1,9 @@
 :host { display: grid; grid-template-columns: clamp(226px, 18.2vw, 306px) minmax(0, 1fr); height: 100dvh; }
+:host(.public-layout) { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+:host(.redirecting) { visibility: hidden; }
+.public-header { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 10px clamp(16px, 3vw, 44px); border-bottom: 1px solid #282735; background: #151520; }
+.public-header .brand { margin: 0; }
+.public-actions { display: flex; gap: 9px; }
 .sidebar { min-width: 0; height: 100%; display: flex; flex-direction: column; overflow-y: auto; border-right: 1px solid #282735; background: linear-gradient(145deg, #151520, #11111a 60%); }
 .app-content { min-width: 0; overflow: auto; padding: clamp(18px, 1.5vw, 27px); padding-top: clamp(15px, 1.05vw, 22px); }
 .brand { display: flex; align-items: center; gap: 10px; margin: 22px 8% 0; width: fit-content; }

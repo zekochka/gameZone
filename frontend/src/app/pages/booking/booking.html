@@ -3,7 +3,7 @@
     <gz-icon name="calendar" />
     <div>
       <h1>{{ auth.isAdmin() ? 'Управление залом' : 'Бронирование компьютеров' }}</h1>
-      <p>{{ auth.isAdmin() ? 'Выберите компьютер, чтобы управлять сеансом' : 'Выберите один или несколько свободных компьютеров на карте зала' }}</p>
+      <p>{{ auth.isAdmin() ? 'Выберите компьютер, чтобы управлять бронированиями' : 'Выберите компьютер на карте и проверьте доступное время' }}</p>
     </div>
   </header>
 
@@ -31,8 +31,8 @@
             @let status = state(computer);
             <button type="button" class="station" [attr.data-status]="status"
                 [attr.aria-label]="computer.name + ' — ' + statusLabels[status]"
-                [attr.aria-pressed]="auth.isAdmin() ? null : status === 'selected'"
-                [disabled]="!auth.isAdmin() && computer.blocked" (click)="open(computer)">
+                [attr.aria-pressed]="auth.isAdmin() ? null : status === 'Selected'"
+                [disabled]="!auth.isAdmin() && status === 'Blocked'" (click)="open(computer)">
               <span class="chair" aria-hidden="true"></span>
               <span class="desk" aria-hidden="true"><i class="screen"></i><i class="keyboard"></i><i class="mouse"></i></span>
               <span class="pc-badge">{{ computer.name }}</span>
@@ -48,7 +48,7 @@
   </div>
   <ul class="legend" aria-label="Обозначения">
     @for (item of legend; track item[0]) {
-      @if (item[0] !== 'selected' || !auth.isAdmin()) {
+      @if (item[0] !== 'Selected' || !auth.isAdmin()) {
         <li><span class="swatch" [attr.data-status]="item[0]"></span>{{ item[1] }}</li>
       }
     }
@@ -99,14 +99,15 @@
           <dl class="detail-list">
             <dt>Статус</dt><dd><span class="tag" [attr.data-status]="status">{{ statusLabels[status] }}</span></dd>
             @if (session().current; as current) {
-              <dt>Игрок</dt><dd>{{ nickname(current.userId) }}</dd>
+              <dt>Текущий сеанс</dt><dd>{{ nickname(current) }}</dd>
               <dt>Начало</dt><dd>{{ current.startsAt | date:'dd.MM, HH:mm' }}</dd>
-              <dt>Окончание</dt><dd>{{ current.endsAt | date:'dd.MM, HH:mm' }}</dd>
+              <dt>Время освобождения</dt><dd>{{ current.endsAt | date:'dd.MM, HH:mm' }}</dd>
               <dt>Осталось</dt><dd class="timer">{{ timer() }}</dd>
             } @else { <dt>Текущий сеанс</dt><dd>Нет</dd> }
-            <dt>Следующая бронь</dt>
-            <dd>@if (session().next; as next) { {{ next.startsAt | date:'dd.MM, HH:mm' }} · {{ nickname(next.userId) }} } @else { Нет }</dd>
           </dl>
+          @if (computer.hasBookingConflict) {
+            <p class="notice" role="status">Компьютер заблокирован, но на него уже есть оплаченные бронирования.</p>
+          }
           @if (dialogError()) { <p class="notice" role="alert">{{ dialogError() }}</p> }
           @if (session().current) {
             <div class="session-actions">
@@ -116,10 +117,34 @@
             <button class="button danger" type="button" [disabled]="acting()" (click)="operate('complete')">Завершить досрочно</button>
           }
           <button class="button" type="button" [disabled]="acting()" (click)="operate('block')"><gz-icon name="lock" />{{ computer.blocked ? 'Разблокировать' : 'Заблокировать' }}</button>
+          <h3>Предстоящие бронирования</h3>
+          @for (booking of session().upcoming; track booking.id) {
+            <div class="upcoming-booking">
+              <dl class="detail-list">
+                <dt>Игрок</dt><dd>{{ nickname(booking) }}</dd>
+                <dt>Начало</dt><dd>{{ booking.startsAt | date:'dd.MM.yyyy, HH:mm' }}</dd>
+                <dt>Окончание</dt><dd>{{ booking.endsAt | date:'dd.MM.yyyy, HH:mm' }}</dd>
+              </dl>
+              <div class="booking-actions">
+                @if (cancelTarget() === booking.id) {
+                  <button class="button small" type="button" [disabled]="acting()" (click)="cancelTarget.set(null)">Оставить бронь</button>
+                  <button class="button small danger" type="button" [disabled]="acting()" (click)="cancelUpcoming(booking.id)">Отменить и вернуть {{ booking.cost | money }}</button>
+                } @else {
+                  <button class="button small danger" type="button" [disabled]="acting()" (click)="cancelTarget.set(booking.id)">Отменить бронь</button>
+                }
+              </div>
+            </div>
+          } @empty { <p class="hint">Нет предстоящих бронирований.</p> }
         </div>
       } @else {
         <form class="fields" (submit)="$event.preventDefault(); add(computer.id)">
           <div class="specs"><gz-icon name="monitor" /><span>{{ computer.cpu }} · {{ computer.gpu }}<small>{{ computer.ram }} · {{ computer.monitor }}</small></span></div>
+          <div>
+            <h3>Занятые интервалы</h3>
+            @for (interval of computers.intervals(computer); track interval.startsAt) {
+              <p class="hint">{{ interval.startsAt | date:'dd.MM.yyyy, HH:mm' }} — {{ interval.endsAt | date:'dd.MM.yyyy, HH:mm' }}</p>
+            } @empty { <p class="hint">Нет занятых интервалов.</p> }
+          </div>
           <div class="dialog-times">
             <label class="field">Дата<input type="date" required [value]="draft().date" [min]="today()" (input)="updateSlot('date', $event.target.value, true)"></label>
             <label class="field">Время начала<input type="time" required [value]="draft().time" [disabled]="isFixed(draft())" (input)="updateSlot('time', $event.target.value, true)"></label>
