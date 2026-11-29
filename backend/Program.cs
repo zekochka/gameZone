@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
 
@@ -26,6 +27,7 @@ var connection = new SqliteConnectionStringBuilder(builder.Configuration.GetConn
 if (!Path.IsPathRooted(connection.DataSource) && connection.DataSource != ":memory:")
     connection.DataSource = Path.Combine(builder.Environment.ContentRootPath, connection.DataSource);
 builder.Services.AddDbContext<ClubDb>(options => options.UseSqlite(connection.ConnectionString));
+builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 builder.Services.AddScoped<IdentityService>();
 builder.Services.AddScoped<ClubService>();
 builder.Services.AddControllers(options => options.Filters.Add(new ProducesAttribute("application/json")))
@@ -102,6 +104,7 @@ if (app.Environment.IsDevelopment())
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapHealthChecks("/health");
 await app.RunAsync();
 
 static string LoadLocalSigningKey(string contentRoot)
@@ -123,4 +126,13 @@ static string LoadLocalSigningKey(string contentRoot)
         return key;
     }
     finally { File.Delete(temporaryPath); }
+}
+
+sealed class SqliteHealthCheck(ClubDb db) : IHealthCheck
+{
+    public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken)
+    {
+        await db.Computers.AnyAsync(cancellationToken);
+        return HealthCheckResult.Healthy();
+    }
 }
