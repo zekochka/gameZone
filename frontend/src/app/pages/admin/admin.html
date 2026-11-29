@@ -1,0 +1,48 @@
+<div class="page admin-page">
+  <header class="page-heading"><gz-icon name="shield" /><div><h1>Управление</h1><p>Пользователи, сеансы и тарифы клуба</p></div></header>
+  @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice success" role="status">{{ notice() }}</p> }
+  @if (admin.statistics(); as stats) {
+    <section class="metrics" aria-label="Статистика клуба">
+      <div class="panel metric"><span>Компьютеров</span><strong>{{ stats.total }}</strong></div>
+      <div class="panel metric"><span>Свободны</span><strong>{{ stats.free }}</strong></div>
+      <div class="panel metric"><span>Заняты</span><strong>{{ stats.busy }}</strong></div>
+      <div class="panel metric"><span>Заблокированы</span><strong>{{ stats.blocked }}</strong></div>
+      <div class="panel metric"><span>Доход с учётом возвратов</span><strong>{{ stats.revenue | money }}</strong></div>
+    </section>
+  }
+  <section class="panel section table-wrap">
+    <h2>Активные бронирования</h2>
+    @if (active().length) {
+      <table>
+        <thead><tr><th>Компьютер</th><th>Пользователь</th><th>Начало</th><th>Окончание</th><th>Стоимость</th><th>Статус</th></tr></thead>
+        <tbody>@for (item of active(); track item.id) {
+          <tr><td><strong>{{ computerName(item.computerId) }}</strong></td><td>{{ nickname(item.userId) }}</td><td>{{ item.startsAt | date:'dd.MM, HH:mm' }}</td>
+            <td>{{ item.endsAt | date:'dd.MM, HH:mm' }}</td><td>{{ item.cost | money }}</td><td><span class="tag" data-status="active">{{ bookingLabels[item.status] }}</span></td></tr>
+        }</tbody>
+      </table>
+    } @else { <p class="muted">Сейчас нет активных сеансов.</p> }
+    <a class="text-link" routerLink="/booking">Открыть карту зала</a>
+  </section>
+  <section class="panel section table-wrap">
+    <h2>Пользователи</h2>
+    <table>
+      <thead><tr><th>Никнейм</th><th>Логин</th><th>Роль</th><th>Баланс</th><th>Всего пополнено</th></tr></thead>
+      <tbody>@for (user of admin.users(); track user.id) {
+        <tr><td><strong>{{ user.nickname }}</strong></td><td>{{ user.login }}</td><td>{{ user.role === 'Admin' ? 'Администратор' : 'Игрок' }}</td>
+          <td>{{ user.balance | money }}</td><td>{{ user.totalTopups | money }}</td></tr>
+      }</tbody>
+    </table>
+  </section>
+  <section class="panel section">
+    <h2>Тарифы</h2>
+    @for (tariff of tariffs.tariffs(); track tariff.id) {
+      <form class="tariff-row" (submit)="$event.preventDefault(); save(tariff, weekday.valueAsNumber, weekend.valueAsNumber)">
+        <strong>{{ tariff.name }}</strong>
+        <label class="field">Будни, ₸<input #weekday type="number" min="1" step="1" required [value]="tariff.weekdayPrice"></label>
+        <label class="field">Выходные, ₸<input #weekend type="number" min="1" step="1" required [value]="tariff.weekendPrice"></label>
+        <button class="button small" type="submit" [disabled]="!!saving()" [attr.aria-label]="'Сохранить тариф ' + tariff.name">{{ saving() === tariff.id ? 'Сохранение…' : 'Сохранить' }}</button>
+      </form>
+    }
+  </section>
+</div>

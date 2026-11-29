@@ -1,0 +1,38 @@
+<aside class="sidebar">
+  <a class="brand" routerLink="/home" aria-label="GameZone — главная"><gz-icon name="gamepad" /><span><strong>GAMEZONE</strong><small>компьютерный клуб</small></span></a>
+  @if (user.profile(); as profile) {
+    <section class="profile" aria-label="Профиль">
+      <div class="identity">
+        <span class="avatar" [attr.data-avatar]="profile.avatar"></span>
+        <div class="identity-text">
+          <strong>{{ profile.nickname }}</strong>
+          @if (!auth.isAdmin()) { <div>Баланс: <b>{{ profile.balance | money }}</b></div> }
+        </div>
+      </div>
+      @if (!auth.isAdmin()) {
+        @let level = user.level();
+        <div class="level">Уровень {{ level.number }} — {{ level.name }}</div>
+        <div class="progress" role="progressbar" [attr.aria-label]="'Уровень ' + level.number" [attr.aria-valuenow]="level.percent"><span [style.width.%]="level.percent"></span></div>
+        <div class="progress-label">
+          @if (level.next; as next) { {{ level.amount | money }} / {{ next | money }} }
+          @else { Максимальный уровень }
+        </div>
+      }
+    </section>
+  }
+  <nav aria-label="Личный кабинет">
+    @for (link of links; track link.path) {
+      @if (!auth.isAdmin() || !link.playerOnly) {
+        <a [routerLink]="link.path" routerLinkActive="current" ariaCurrentWhenActive="page"><gz-icon [name]="link.icon" />{{ link.label }}</a>
+      }
+    }
+    @if (auth.isAdmin()) {
+      <a routerLink="/admin" routerLinkActive="current" ariaCurrentWhenActive="page"><gz-icon name="shield" />Управление</a>
+    }
+  </nav>
+  @if (!auth.isAdmin()) {
+    <a class="button primary topup" routerLink="/payment"><gz-icon name="plus" />Пополнить баланс</a>
+  }
+  <button class="logout" type="button" (click)="logout()"><gz-icon name="logout" />Выйти</button>
+</aside>
+<main class="app-content" #content><router-outlet /></main>

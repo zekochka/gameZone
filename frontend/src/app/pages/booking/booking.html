@@ -1,0 +1,140 @@
+<div class="page booking-page">
+  <header class="page-heading">
+    <gz-icon name="calendar" />
+    <div>
+      <h1>{{ auth.isAdmin() ? 'Управление залом' : 'Бронирование компьютеров' }}</h1>
+      <p>{{ auth.isAdmin() ? 'Выберите компьютер, чтобы управлять сеансом' : 'Выберите один или несколько свободных компьютеров на карте зала' }}</p>
+    </div>
+  </header>
+
+  @if (pageError()) { <p class="notice" role="alert">{{ pageError() }}</p> }
+  @if (notice()) { <p class="notice success" role="status">{{ notice() }} <a class="text-link" routerLink="/history">Открыть историю</a></p> }
+
+  <div class="map-scroll">
+    <section class="room" aria-label="Карта игрового зала, 30 компьютеров">
+      <div class="floor" aria-hidden="true"></div>
+      <div class="wall top" aria-hidden="true"></div>
+      <div class="wall west" aria-hidden="true"></div>
+      <div class="wall east" aria-hidden="true"></div>
+      <div class="wall bottom left" aria-hidden="true"></div>
+      <div class="wall bottom right" aria-hidden="true"></div>
+      <div class="divider" aria-hidden="true"></div>
+      <div class="tube ceiling one" aria-hidden="true"></div><div class="tube ceiling two" aria-hidden="true"></div>
+      <div class="tube warm one" aria-hidden="true"></div><div class="tube warm two" aria-hidden="true"></div>
+      <div class="tube side left" aria-hidden="true"></div><div class="tube side right" aria-hidden="true"></div>
+      <div class="plant p1" aria-hidden="true"></div><div class="plant p2" aria-hidden="true"></div><div class="plant p3" aria-hidden="true"></div><div class="plant p4" aria-hidden="true"></div>
+      <div class="sofa s1" aria-hidden="true"></div><div class="sofa s2" aria-hidden="true"></div>
+      <div class="neon n1" aria-hidden="true"><gz-icon name="gamepad" /></div><div class="neon n2" aria-hidden="true"><gz-icon name="gamepad" /></div>
+      @for (row of rows(); track $index; let column = $index) {
+        <div class="station-row" [class.mirror]="column > 2" [style.--column]="column">
+          @for (computer of row; track computer.id) {
+            @let status = state(computer);
+            <button type="button" class="station" [attr.data-status]="status"
+                [attr.aria-label]="computer.name + ' — ' + statusLabels[status]"
+                [attr.aria-pressed]="auth.isAdmin() ? null : status === 'selected'"
+                [disabled]="!auth.isAdmin() && computer.blocked" (click)="open(computer)">
+              <span class="chair" aria-hidden="true"></span>
+              <span class="desk" aria-hidden="true"><i class="screen"></i><i class="keyboard"></i><i class="mouse"></i></span>
+              <span class="pc-badge">{{ computer.name }}</span>
+              @if (auth.isAdmin() && computers.busyUntil(computer); as end) {
+                <span class="release">до {{ end | date:'HH:mm' }}</span>
+              }
+            </button>
+          }
+        </div>
+      }
+      <div class="entry"><gz-icon name="arrow-up" /><span>Вход в зал</span></div>
+    </section>
+  </div>
+  <ul class="legend" aria-label="Обозначения">
+    @for (item of legend; track item[0]) {
+      @if (item[0] !== 'selected' || !auth.isAdmin()) {
+        <li><span class="swatch" [attr.data-status]="item[0]"></span>{{ item[1] }}</li>
+      }
+    }
+  </ul>
+
+  @if (!auth.isAdmin()) {
+    <div class="booking-controls">
+      <section class="panel selection" aria-label="Выбранные компьютеры и время">
+        <div class="cart">
+          <h2>Выбранные компьютеры</h2>
+          <div class="cart-items">
+            @for (id of chosen(); track id) {
+              <button class="chip" type="button" [disabled]="paying()" (click)="remove(id)" [attr.aria-label]="'Убрать ' + computerName(id)">{{ computerName(id) }} <gz-icon name="x" /></button>
+            } @empty { <p class="hint">Выберите компьютер на карте</p> }
+          </div>
+        </div>
+        <div class="slot-fields">
+          <label class="field">Дата<input type="date" [min]="today()" [value]="slot().date" [disabled]="paying()" (change)="updateSlot('date', $event.target.value)"></label>
+          <label class="field">Время начала<input type="time" [value]="slot().time" [disabled]="isFixed(slot()) || paying()" (change)="updateSlot('time', $event.target.value)"></label>
+          <label class="field">Тариф<select #slotTariff [value]="slot().tariffId" [disabled]="paying()" (change)="updateSlot('tariffId', slotTariff.value)">
+            @for (tariff of tariffs.tariffs(); track tariff.id) { <option [value]="tariff.id" [selected]="tariff.id === slot().tariffId">{{ tariff.name }}</option> }
+          </select></label>
+        </div>
+      </section>
+      <section class="panel checkout" aria-label="Оплата брони">
+        <div class="checkout-meta">
+          <span>Компьютеров: {{ chosen().length }}</span><span>За 1 ПК: {{ (quote()?.cost ?? 0) | money }}</span>
+          <span>Баланс: {{ balance() | money }}</span><span>Остаток: {{ (balance() - total()) | money }}</span>
+        </div>
+        <div class="total"><span>Итого к оплате:</span><strong>{{ total() | money }}</strong></div>
+        @if (checkoutIssue()) { <p class="checkout-error" aria-live="polite">{{ checkoutIssue() }}</p> }
+        <button class="button primary" type="button" [disabled]="!chosen().length || !!checkoutIssue() || paying()" (click)="checkout()">
+          <gz-icon name="card" />{{ paying() ? 'Оплата…' : 'Оплатить бронь' }}
+        </button>
+      </section>
+    </div>
+  }
+
+  <dialog #computerDialog class="panel" (close)="focused.set(null)" aria-labelledby="computer-title">
+    @if (currentComputer(); as computer) {
+      <header class="dialog-heading">
+        <div><h2 id="computer-title">{{ computer.name }}</h2><p>{{ auth.isAdmin() ? 'Управление компьютером' : 'Настройка бронирования' }}</p></div>
+        <button class="icon-button" type="button" aria-label="Закрыть" (click)="close()"><gz-icon name="x" /></button>
+      </header>
+      @if (auth.isAdmin()) {
+        @let status = computers.status(computer);
+        <div class="fields">
+          <dl class="detail-list">
+            <dt>Статус</dt><dd><span class="tag" [attr.data-status]="status">{{ statusLabels[status] }}</span></dd>
+            @if (session().current; as current) {
+              <dt>Игрок</dt><dd>{{ nickname(current.userId) }}</dd>
+              <dt>Начало</dt><dd>{{ current.startsAt | date:'dd.MM, HH:mm' }}</dd>
+              <dt>Окончание</dt><dd>{{ current.endsAt | date:'dd.MM, HH:mm' }}</dd>
+              <dt>Осталось</dt><dd class="timer">{{ timer() }}</dd>
+            } @else { <dt>Текущий сеанс</dt><dd>Нет</dd> }
+            <dt>Следующая бронь</dt>
+            <dd>@if (session().next; as next) { {{ next.startsAt | date:'dd.MM, HH:mm' }} · {{ nickname(next.userId) }} } @else { Нет }</dd>
+          </dl>
+          @if (dialogError()) { <p class="notice" role="alert">{{ dialogError() }}</p> }
+          @if (session().current) {
+            <div class="session-actions">
+              <label class="field">Часы продления<input type="number" min="1" max="24" [value]="hours()" (input)="hours.set($event.target.valueAsNumber)"></label>
+              <button class="button primary" type="button" [disabled]="acting()" (click)="operate('extend')">Продлить сеанс</button>
+            </div>
+            <button class="button danger" type="button" [disabled]="acting()" (click)="operate('complete')">Завершить досрочно</button>
+          }
+          <button class="button" type="button" [disabled]="acting()" (click)="operate('block')"><gz-icon name="lock" />{{ computer.blocked ? 'Разблокировать' : 'Заблокировать' }}</button>
+        </div>
+      } @else {
+        <form class="fields" (submit)="$event.preventDefault(); add(computer.id)">
+          <div class="specs"><gz-icon name="monitor" /><span>{{ computer.cpu }} · {{ computer.gpu }}<small>{{ computer.ram }} · {{ computer.monitor }}</small></span></div>
+          <div class="dialog-times">
+            <label class="field">Дата<input type="date" required [value]="draft().date" [min]="today()" (input)="updateSlot('date', $event.target.value, true)"></label>
+            <label class="field">Время начала<input type="time" required [value]="draft().time" [disabled]="isFixed(draft())" (input)="updateSlot('time', $event.target.value, true)"></label>
+          </div>
+          <label class="field">Тариф<select #draftTariff [value]="draft().tariffId" (change)="updateSlot('tariffId', draftTariff.value, true)">
+            @for (tariff of tariffs.tariffs(); track tariff.id) { <option [value]="tariff.id" [selected]="tariff.id === draft().tariffId">{{ tariff.name }}</option> }
+          </select></label>
+          @if (preview(); as rate) {
+            <dl class="detail-list"><dt>Окончание</dt><dd>{{ rate.endsAt | date:'dd.MM, HH:mm' }}</dd><dt>Стоимость за 1 ПК</dt><dd class="timer">{{ rate.cost | money }}</dd></dl>
+          }
+          @if (chosen().length) { <p class="hint">Дата, время и тариф применяются ко всем выбранным компьютерам.</p> }
+          @if (dialogError() || draftIssue()) { <p class="notice" role="alert">{{ dialogError() || draftIssue() }}</p> }
+          <button class="button primary" type="submit" [disabled]="!!draftIssue()"><gz-icon name="plus" />{{ chosen().includes(computer.id) ? 'Сохранить время брони' : 'Добавить к бронированию' }}</button>
+        </form>
+      }
+    }
+  </dialog>
+</div>

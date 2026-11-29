@@ -1,0 +1,43 @@
+<div class="page">
+  <header class="page-heading"><gz-icon name="clock" /><div><h1>История</h1><p>Бронирования и операции по балансу</p></div></header>
+  <div class="tabs" aria-label="Разделы истории">
+    <button class="button" type="button" [class.active]="tab() === 'bookings'" [attr.aria-pressed]="tab() === 'bookings'" (click)="tab.set('bookings')">Бронирования</button>
+    <button class="button" type="button" [class.active]="tab() === 'transactions'" [attr.aria-pressed]="tab() === 'transactions'" (click)="tab.set('transactions')">Операции по балансу</button>
+  </div>
+  @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice success" role="status">{{ notice() }}</p> }
+  <section class="panel section table-wrap">
+    @if (tab() === 'bookings') {
+      <h2>Мои бронирования</h2>
+      @if (records().length) {
+        <table>
+          <thead><tr><th>Компьютер</th><th>Дата</th><th>Начало</th><th>Окончание</th><th>Тариф</th><th>Стоимость</th><th>Статус</th><th>Действия</th></tr></thead>
+          <tbody>@for (item of records(); track item.id) {
+            <tr><td><strong>{{ computerName(item.computerId) }}</strong></td><td>{{ item.startsAt | date:'dd.MM.yyyy' }}</td>
+              <td>{{ item.startsAt | date:'HH:mm' }}</td><td>{{ item.endsAt | date:'dd.MM, HH:mm' }}</td>
+              <td>{{ item.tariffName }}</td><td>{{ item.cost | money }}</td><td><span class="tag" [attr.data-status]="item.status">{{ bookingLabels[item.status] }}</span></td>
+              <td>@if (item.status === 'reserved') { <button class="button small danger" type="button" (click)="ask(item)" [attr.aria-label]="'Отменить ' + computerName(item.computerId)">Отменить</button> }</td></tr>
+          }</tbody>
+        </table>
+      } @else { <div class="empty"><p class="muted">У вас пока нет бронирований.</p><a class="text-link" routerLink="/booking">Выбрать компьютер</a></div> }
+    } @else {
+      <h2>Операции по балансу</h2>
+      @if (transactions().length) {
+        <table>
+          <thead><tr><th>Дата и время</th><th>Операция</th><th>Описание</th><th>Сумма</th></tr></thead>
+          <tbody>@for (item of transactions(); track item.id) {
+            <tr><td>{{ item.createdAt | date:'dd.MM.yyyy, HH:mm' }}</td><td>{{ types[item.type] }}</td><td>{{ item.description }}</td>
+              <td [class.positive]="item.amount > 0" [class.negative]="item.amount < 0">{{ item.amount > 0 ? '+' : '' }}{{ item.amount | money }}</td></tr>
+          }</tbody>
+        </table>
+      } @else { <div class="empty"><p class="muted">Операций по балансу пока нет.</p><a class="text-link" routerLink="/payment">Пополнить баланс</a></div> }
+    }
+  </section>
+  <dialog #confirmation class="panel" (close)="cancelTarget.set(null)" (cancel)="busy() && $event.preventDefault()" aria-labelledby="cancel-title">
+    @if (cancelTarget(); as item) {
+      <header class="dialog-heading"><div><h2 id="cancel-title">Отменить бронь {{ computerName(item.computerId) }}?</h2><p>{{ item.cost | money }} вернутся на баланс.</p></div></header>
+      @if (dialogError()) { <p class="notice" role="alert">{{ dialogError() }}</p> }
+      <div class="confirm-actions"><button class="button" type="button" [disabled]="busy()" (click)="close()">Оставить бронь</button><button class="button danger" type="button" [disabled]="busy()" (click)="cancel()">Подтвердить отмену</button></div>
+    }
+  </dialog>
+</div>

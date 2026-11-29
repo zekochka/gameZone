@@ -1,0 +1,32 @@
+<div class="page">
+  <header class="page-heading"><gz-icon name="settings" /><div><h1>Настройки</h1><p>Личные данные и пароль</p></div></header>
+  @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+  @if (notice()) { <p class="notice success" role="status">{{ notice() }}</p> }
+  <div class="settings-grid">
+    <section class="panel section">
+      <h2>Профиль</h2>
+      <form class="fields" [formGroup]="profile" (ngSubmit)="saveProfile()">
+        <label class="field">Никнейм<input formControlName="nickname" autocomplete="nickname" maxlength="32"></label>
+        <label class="field">Телефон<input #phone type="tel" [value]="profile.controls.phone.value" (input)="formatPhone(phone)" autocomplete="tel" placeholder="+7 (___)___-__-__"></label>
+        <fieldset><legend>Аватар</legend><div class="avatars">
+          @for (option of avatars; track option.id) {
+            <button class="avatar-option" [class.active]="profile.controls.avatar.value === option.id" type="button" [attr.aria-pressed]="profile.controls.avatar.value === option.id" (click)="profile.controls.avatar.setValue(option.id)">
+              <span class="avatar" [attr.data-avatar]="option.id"></span>{{ option.label }}
+            </button>
+          }
+        </div></fieldset>
+        <button class="button primary" type="submit" [disabled]="!!working()">Сохранить профиль</button>
+      </form>
+    </section>
+    <section class="panel section">
+      <h2>Смена пароля</h2>
+      <form class="fields" [formGroup]="passwords" (ngSubmit)="savePassword()">
+        <label class="field">Текущий пароль<input type="password" formControlName="current" autocomplete="current-password"></label>
+        <label class="field">Новый пароль<input type="password" formControlName="password" autocomplete="new-password"><span class="hint">{{ passwordHelp }}</span></label>
+        <label class="field">Подтвердите новый пароль<input type="password" formControlName="confirmation" autocomplete="new-password"></label>
+        @if (demo) { <p class="hint">В деморежиме новый пароль действует до перезагрузки страницы.</p> }
+        <button class="button primary" type="submit" [disabled]="!!working()">Изменить пароль</button>
+      </form>
+    </section>
+  </div>
+</div>

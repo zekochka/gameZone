@@ -1,0 +1,38 @@
+:host { display: grid; grid-template-columns: clamp(226px, 18.2vw, 306px) minmax(0, 1fr); height: 100dvh; }
+.sidebar { min-width: 0; height: 100%; display: flex; flex-direction: column; overflow-y: auto; border-right: 1px solid #282735; background: linear-gradient(145deg, #151520, #11111a 60%); }
+.app-content { min-width: 0; overflow: auto; padding: clamp(18px, 1.5vw, 27px); padding-top: clamp(15px, 1.05vw, 22px); }
+.brand { display: flex; align-items: center; gap: 10px; margin: 22px 8% 0; width: fit-content; }
+.brand gz-icon { color: #a444e7; font-size: clamp(40px, 3.4vw, 57px); }
+.brand strong { display: block; color: #bc65f3; font: 950 clamp(23px, 1.95vw, 34px)/1 system-ui, sans-serif; letter-spacing: -.045em; }
+.brand small { display: block; text-align: center; margin-top: 4px; color: #aeaec3; font-size: clamp(12px, .98vw, 17px); white-space: nowrap; }
+.profile { margin-top: 27px; padding: 0 7.5% 23px; border-bottom: 1px solid #292836; }
+.identity { display: flex; align-items: center; gap: clamp(9px, 1vw, 16px); min-width: 0; }
+.identity .avatar { width: clamp(55px, 5vw, 82px); height: clamp(55px, 5vw, 82px); }
+.identity-text { min-width: 0; }
+.identity-text strong { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-bottom: 4px; font-size: clamp(17px, 1.25vw, 21px); }
+.identity-text div { color: #c5c4d7; font-size: clamp(14px, 1.02vw, 18px); }
+.identity-text b { color: #55e4af; white-space: nowrap; }
+.level { margin-top: 22px; margin-bottom: 7px; color: #e4e1f0; }
+.progress { height: 14px; background: #303043; border-radius: 999px; overflow: hidden; }
+.progress span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(95deg, #9436d3, #c27af0); }
+.progress-label { text-align: right; margin-top: 7px; font-size: .9rem; color: #ddd9ed; }
+nav { display: grid; padding: 18px 4% 0; gap: 4px; }
+nav a, .logout { display: flex; align-items: center; gap: clamp(12px, 1.2vw, 21px); min-height: clamp(40px, 3.14vw, 53px); padding: 0 7%; border-radius: 12px; color: #c7c6db; font-size: clamp(14.5px, 1.07vw, 18px); }
+nav a:hover, .logout:hover { background: #221b32; color: white; }
+nav a.current { background: #302045; color: #faf5ff; font-weight: 650; }
+nav gz-icon, .logout gz-icon { font-size: 1.45em; color: #adaec9; }
+nav a.current gz-icon { color: #f3e8fb; }
+.topup { margin: 29px 7% 18px; min-height: clamp(36px, 2.91vw, 49px); font-size: clamp(13px, .96vw, 16.4px); padding-inline: 8px; white-space: nowrap; }
+.logout { margin: auto 4% clamp(12px, 1.55vw, 27px); border: 0; background: transparent; text-align: left; font-size: .91rem; color: #f2effb; }
+@media (max-height: 720px) {
+  .brand { margin-top: 17px; } .profile { margin-top: 18px; padding-bottom: 13px; }
+  .level { margin-top: 13px; } nav { padding-top: 9px; }
+  .topup { margin-top: 15px; } .logout { margin-bottom: 7px; }
+}
+@media (max-width: 760px) {
+  :host { grid-template-columns: 175px minmax(0, 1fr); }
+  .app-content { padding: 12px; } .brand { gap: 4px; } .brand gz-icon { font-size: 32px; }
+  .brand strong { font-size: 19px; } .brand small { font-size: 10px; }
+  .identity .avatar { width: 42px; height: 42px; } .identity-text div { font-size: 12px; }
+  .topup { font-size: 12px; gap: 5px; }
+}

@@ -1,0 +1,24 @@
+<main class="auth">
+  <div class="auth-visual" aria-hidden="true"><div><gz-icon name="gamepad" /><strong>GAMEZONE</strong><span>Компьютерный клуб</span></div></div>
+  <section class="auth-side">
+    <div class="panel auth-card">
+      <div class="lock-mark"><gz-icon name="lock" /></div>
+      <h1>Вход в GameZone</h1>
+      <p class="muted intro">Войдите в личный кабинет, чтобы забронировать компьютер.</p>
+      <form class="fields" [formGroup]="form" (ngSubmit)="submit()">
+        <label class="field">Логин<input formControlName="login" autocomplete="username" placeholder="Введите логин"></label>
+        <label class="field">Пароль<input formControlName="password" type="password" autocomplete="current-password" placeholder="Введите пароль"></label>
+        @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+        <button class="button primary" type="submit" [disabled]="busy()">{{ busy() ? 'Вход…' : 'Войти' }}</button>
+      </form>
+      <p class="auth-link">Впервые в клубе? <a class="text-link" routerLink="/register">Зарегистрироваться</a></p>
+      @if (demo) {
+        <div class="demo">
+          <p>Демонстрационные аккаунты</p>
+          <div><button class="button small" type="button" (click)="fill('player')"><gz-icon name="user" />Игрок</button>
+          <button class="button small" type="button" (click)="fill('admin')"><gz-icon name="shield" />Администратор</button></div>
+        </div>
+      }
+    </div>
+  </section>
+</main>
