@@ -26,7 +26,5 @@ _diag/
 .credentials_rsaparams
 .service
 /lz-13/reports/weekly_status.md
-/lz-13/reports/weekly_status_sprint1.md
-/lz-13/reports/weekly_status_sprint2.md
 *.tmp
 *.log
