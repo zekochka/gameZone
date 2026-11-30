@@ -2,6 +2,8 @@
 
 GameZone — компьютерлік клубтағы ойын компьютерлерін қарап, оларды белгілі бір уақытқа брондауға арналған оқу жобасы. Есентай — тапсырыс берушінің шартты өкілі. Клуб туралы сандық деректер оқу моделіне жатады.
 
+[Запуск на Windows](#запуск-на-windows) · [Команда](#команда) · [Жұмыс кеңістігі](#жұмыс-кеңістігі)
+
 ## Команда
 
 - **Бекзат** — Project Manager және Frontend.
@@ -29,6 +31,12 @@ Kanban тақтасындағы бастапқы `Status` мәндері Word е
 
 ## Запуск на Windows
 
+| Что установить | Версия |
+| --- | --- |
+| Git | Актуальная |
+| Node.js с npm | 24.x |
+| .NET SDK | 9.0 |
+
 ### 1. Установи инструменты
 
 Открой PowerShell и выполни:
@@ -46,7 +54,8 @@ if (-not $node24) { throw "Node.js 24 не найден в каталоге wing
 winget install --id OpenJS.NodeJS.LTS --exact --source winget --version $node24
 ```
 
-Если winget не найден, установи или обнови «Установщик приложений» (App Installer) через Microsoft Store. Если команда не найдёт Node.js 24 в каталоге, скачай установщик Windows для ветки 24 с сайта Node.js. [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) · [Node.js 24](https://nodejs.org/dist/latest-v24.x/)
+> [!TIP]
+> Если `winget` не найден, установи или обнови **«Установщик приложений» (App Installer)** через Microsoft Store. Если в каталоге нет Node.js 24, скачай установщик Windows с сайта Node.js. [WinGet](https://learn.microsoft.com/windows/package-manager/winget/) · [Node.js 24](https://nodejs.org/dist/latest-v24.x/)
 
 ### 2. Первое окно PowerShell — Backend
 
@@ -67,7 +76,7 @@ dotnet restore
 dotnet run
 ```
 
-Оставь окно открытым. Backend сам создаст SQLite-базу, локальный JWT-ключ и учебного администратора. Проверка — [localhost:5080/health](http://localhost:5080/health).
+Оставь окно открытым. Backend создаст локальную базу SQLite, JWT-ключ и учебного администратора. Проверь, что API отвечает. [Проверка Backend](http://localhost:5080/health)
 
 ### 3. Второе окно PowerShell — Frontend
 
@@ -77,6 +86,6 @@ npm.cmd ci
 npm.cmd start
 ```
 
-Оставь второе окно открытым и зайди на [localhost:4200](http://localhost:4200).
+Оставь второе окно открытым и открой сайт в браузере. [Открыть GameZone](http://localhost:4200)
 
 Для следующих запусков достаточно `dotnet run` в `backend` и `npm.cmd start` в `frontend`.
