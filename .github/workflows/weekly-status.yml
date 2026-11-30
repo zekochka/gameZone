@@ -1,0 +1,63 @@
+name: GameZone Weekly AI Report
+
+on:
+  schedule:
+    - cron: '0 10 * * 5'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: Report mode
+        type: choice
+        options:
+          - real
+          - demo
+        default: real
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  report:
+    runs-on: [self-hosted, Windows, X64, gamezone]
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: powershell
+        working-directory: lz-13
+    env:
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Check Python
+        run: python --version
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check Ollama and model
+        run: |
+          $ollamaStatus = Invoke-RestMethod -Uri http://localhost:11434/api/tags -TimeoutSec 10
+          if ($ollamaStatus.models.name -notcontains 'qwen2.5:3b') {
+            throw 'Install qwen2.5:3b in Ollama on the runner before running this workflow.'
+          }
+      - name: Generate reports
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_OWNER: ${{ github.repository_owner }}
+          GITHUB_REPO: ${{ github.event.repository.name }}
+          REPORT_MODE: ${{ inputs.mode || 'real' }}
+        run: python ai_report.py --mode "$env:REPORT_MODE"
+      - name: Upload reports
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0
+        with:
+          name: gamezone-weekly-reports
+          path: |
+            lz-13/reports/weekly_status.md
+            lz-13/reports/weekly_status_sprint1.md
+            lz-13/reports/weekly_status_sprint2.md
+          if-no-files-found: error
