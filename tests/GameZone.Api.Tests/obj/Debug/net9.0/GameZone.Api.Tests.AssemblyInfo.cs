@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("GameZone.Api.Tests")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+9cf6d8a3f7ba3381a5e988fabcdd3260253939fd")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+55d6eea482a4b1d71b1eca48c418fa773362ea75")]
 [assembly: System.Reflection.AssemblyProductAttribute("GameZone.Api.Tests")]
 [assembly: System.Reflection.AssemblyTitleAttribute("GameZone.Api.Tests")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
