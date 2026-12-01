@@ -39,6 +39,7 @@ export class Shell {
     { label: 'Главная', icon: 'home', path: '/home' },
     { label: 'Бронь', icon: 'calendar', path: '/booking' },
     { label: 'История', icon: 'clock', path: '/history', playerOnly: true },
+    { label: 'Чат-бот', icon: 'message', path: '/chat', playerOnly: true },
     { label: 'Настройки', icon: 'settings', path: '/settings' },
   ];
 

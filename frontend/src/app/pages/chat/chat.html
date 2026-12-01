@@ -1,0 +1,43 @@
+<div class="page chat-page">
+  <header class="page-heading">
+    <gz-icon name="message" />
+    <div>
+      <h1>GameZone Assistant</h1>
+      <p class="availability" [class.online]="available()" role="status">
+        {{ available() === null ? 'Проверяем доступность ИИ…' : available() ? 'ИИ доступен' : 'ИИ временно недоступен' }}
+      </p>
+    </div>
+  </header>
+
+  <section class="panel chat-panel" aria-label="Чат GameZone">
+    <div class="history" #log role="log" aria-label="История переписки" tabindex="0">
+      @if (loading()) {
+        <p class="placeholder">Загружаем историю…</p>
+      } @else if (!messages().length && !pending()) {
+        <p class="placeholder">Спросите о бронировании, тарифах или работе клуба.</p>
+      }
+      @for (message of messages(); track message.id) {
+        <article class="message" [class.user]="message.role === 'User'" [class.admin]="message.role === 'Admin'">
+          <header><strong>{{ authors[message.role] }}</strong><time [attr.datetime]="message.createdAt">{{ message.createdAt | date:'dd.MM.yyyy HH:mm' }}</time></header>
+          <p>{{ message.content }}</p>
+        </article>
+      }
+      @if (pending(); as message) {
+        <article class="message user"><header><strong>Вы</strong></header><p>{{ message }}</p></article>
+        <p class="message generating" role="status">Готовим ответ…</p>
+      }
+    </div>
+
+    <form class="composer" (submit)="$event.preventDefault(); send()">
+      @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+      <div class="composer-row">
+        <label class="field" style="flex: 1; width: 100%">Сообщение
+          <textarea #input rows="2" maxlength="2000" [value]="draft()" [readOnly]="!!pending()"
+            (input)="draft.set(input.value)" (keydown.enter)="onEnter($event)"></textarea>
+        </label>
+        <button class="button primary" type="submit" [disabled]="!draft().trim() || !!pending() || loading()">Отправить</button>
+      </div>
+      <div class="hint composer-meta"><span>Enter — отправить · Shift+Enter — новая строка</span><span>{{ draft().length }}/2000</span></div>
+    </form>
+  </section>
+</div>

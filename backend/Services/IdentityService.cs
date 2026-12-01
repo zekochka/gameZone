@@ -142,6 +142,8 @@ public sealed partial class IdentityService(ClubDb db, JwtSettings jwt, TimeProv
         return new(index + 1, Levels[index].Name, amount, next, percent);
     }
 
+    internal static string DescribeLevels() => string.Join(", ", Levels.Select(level => $"{level.Name} — от {level.Minimum} ₸"));
+
     private async Task<User> FindUser(Guid id, CancellationToken ct) =>
         await db.Users.SingleOrDefaultAsync(x => x.Id == id, ct) ?? throw ApiError.Missing("Пользователь не найден.");
 
