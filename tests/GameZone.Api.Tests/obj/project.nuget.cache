@@ -1,8 +1,8 @@
 {
   "version": 2,
-  "dgSpecHash": "r6rjPE0ta2o=",
+  "dgSpecHash": "FxLKL/2KSGc=",
   "success": true,
-  "projectFilePath": "c:\\Users\\hakot\\MyProjects\\it_management\\gameZone\\tests\\GameZone.Api.Tests\\GameZone.Api.Tests.csproj",
+  "projectFilePath": "C:\\Users\\hakot\\MyProjects\\it_management\\gameZone\\tests\\GameZone.Api.Tests\\GameZone.Api.Tests.csproj",
   "expectedPackageFiles": [
     "C:\\Users\\hakot\\.nuget\\packages\\coverlet.msbuild\\6.0.4\\coverlet.msbuild.6.0.4.nupkg.sha512",
     "C:\\Users\\hakot\\.nuget\\packages\\microsoft.aspnetcore.authentication.jwtbearer\\9.0.23\\microsoft.aspnetcore.authentication.jwtbearer.9.0.23.nupkg.sha512",
@@ -59,5 +59,15 @@
     "C:\\Users\\hakot\\.nuget\\packages\\xunit.extensibility.execution\\2.9.3\\xunit.extensibility.execution.2.9.3.nupkg.sha512",
     "C:\\Users\\hakot\\.nuget\\packages\\xunit.runner.visualstudio\\3.1.5\\xunit.runner.visualstudio.3.1.5.nupkg.sha512"
   ],
-  "logs": []
+  "logs": [
+    {
+      "code": "NU1900",
+      "level": "Warning",
+      "message": "Error occurred while getting package vulnerability data: Unable to load the service index for source https://api.nuget.org/v3/index.json.",
+      "projectPath": "C:\\Users\\hakot\\MyProjects\\it_management\\gameZone\\tests\\GameZone.Api.Tests\\GameZone.Api.Tests.csproj",
+      "warningLevel": 1,
+      "filePath": "C:\\Users\\hakot\\MyProjects\\it_management\\gameZone\\tests\\GameZone.Api.Tests\\GameZone.Api.Tests.csproj",
+      "targetGraphs": []
+    }
+  ]
 }
