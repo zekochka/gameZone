@@ -11,6 +11,34 @@ public static class ClubSeed
         await db.Database.EnsureCreatedAsync();
         await db.WriteAsync(async () =>
         {
+            // EnsureCreated does not add tables to an existing SQLite database.
+            await db.Database.ExecuteSqlRawAsync("""
+                CREATE TABLE IF NOT EXISTS ChatMessages (
+                    Id TEXT NOT NULL PRIMARY KEY,
+                    UserId TEXT NOT NULL REFERENCES Users(Id) ON DELETE RESTRICT,
+                    Content TEXT NOT NULL,
+                    Role TEXT NOT NULL CONSTRAINT CK_ChatMessages_Role CHECK (Role IN ('User', 'Assistant', 'Admin')),
+                    CreatedAt TEXT NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS IX_ChatMessages_UserId_CreatedAt ON ChatMessages (UserId, CreatedAt);
+
+                CREATE TABLE IF NOT EXISTS SupportRequests (
+                    Id TEXT NOT NULL PRIMARY KEY,
+                    UserId TEXT NOT NULL REFERENCES Users(Id) ON DELETE RESTRICT,
+                    MessageId TEXT NOT NULL REFERENCES ChatMessages(Id) ON DELETE RESTRICT,
+                    Category TEXT NOT NULL CONSTRAINT CK_SupportRequests_Category CHECK (Category IN ('booking', 'technical', 'payment', 'unknown')),
+                    Status TEXT NOT NULL CONSTRAINT CK_SupportRequests_Status CHECK (Status IN ('New', 'Processed')),
+                    CreatedAt TEXT NOT NULL,
+                    ProcessedAt TEXT NULL,
+                    ProcessedBy TEXT NULL REFERENCES Users(Id) ON DELETE RESTRICT,
+                    AdminReply TEXT NULL
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS IX_SupportRequests_MessageId ON SupportRequests (MessageId);
+                CREATE INDEX IF NOT EXISTS IX_SupportRequests_UserId ON SupportRequests (UserId);
+                CREATE INDEX IF NOT EXISTS IX_SupportRequests_ProcessedBy ON SupportRequests (ProcessedBy);
+                CREATE INDEX IF NOT EXISTS IX_SupportRequests_Status_Category_CreatedAt ON SupportRequests (Status, Category, CreatedAt);
+                """);
+
             if (development && !await db.Users.AnyAsync(user => user.Username == "admin"))
             {
                 db.Users.Add(new User

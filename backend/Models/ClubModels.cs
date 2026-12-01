@@ -73,3 +73,30 @@ public sealed class Tariff
     public TimeOnly? StartHour { get; set; }
     public TimeOnly? EndHour { get; set; }
 }
+
+public enum ChatRole { User, Assistant, Admin }
+public enum SupportStatus { New, Processed }
+
+public sealed class ChatMessage
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public required string Content { get; set; }
+    public ChatRole Role { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class SupportRequest
+{
+    public Guid Id { get; set; } = Guid.NewGuid();
+    public Guid UserId { get; set; }
+    public User User { get; set; } = null!;
+    public Guid MessageId { get; set; }
+    public ChatMessage Message { get; set; } = null!;
+    public string Category { get; set; } = "unknown";
+    public SupportStatus Status { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime? ProcessedAt { get; set; }
+    public Guid? ProcessedBy { get; set; }
+    public string? AdminReply { get; set; }
+}

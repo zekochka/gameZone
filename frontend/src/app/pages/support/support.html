@@ -1,0 +1,78 @@
+<div class="page">
+  <header class="page-heading"><gz-icon name="message" /><h1>Вопросы</h1></header>
+
+  <div class="filters" role="group" aria-label="Статус обращения">
+    @for (tab of tabs; track tab) {
+      <button type="button" class="button" [class.active]="status() === tab" [attr.aria-pressed]="status() === tab"
+        (click)="selectStatus(tab)">{{ statusLabels[tab] }} ({{ statusCount(tab) }})</button>
+    }
+    <button type="button" class="button" [disabled]="loading()" (click)="refresh()">Обновить</button>
+  </div>
+
+  <div class="filters" role="group" aria-label="Категория обращения">
+    <button class="button small" type="button" [class.active]="!category()" [attr.aria-pressed]="!category()"
+      (click)="selectCategory('')">Все ({{ statusCount(status()) }})</button>
+    @for (option of categoryKeys; track option) {
+      <button class="button small" type="button" [class.active]="category() === option" [attr.aria-pressed]="category() === option"
+        (click)="selectCategory(option)">{{ categories[option] }} ({{ categoryCount(option) }})</button>
+    }
+  </div>
+
+  @if (error()) { <p class="notice" role="alert">{{ error() }}</p> }
+  <section class="panel section queue" aria-label="Список обращений" [attr.aria-busy]="loading()">
+    @if (loading()) {
+      <p class="queue-empty" role="status">Загружаем обращения…</p>
+    } @else if (requests().length) {
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th scope="col">Номер</th><th scope="col">Пользователь</th><th scope="col">Сообщение</th><th scope="col">Категория</th><th scope="col">Отправлено</th><th scope="col">Статус</th></tr></thead>
+          <tbody>
+            @for (item of requests(); track item.id) {
+              <tr>
+                <td><button type="button" class="button small request-id" [title]="item.id" [disabled]="!!opening()"
+                  [attr.aria-label]="'Открыть обращение ' + item.id" (click)="open(item)">#{{ item.id.slice(0, 8) }}</button></td>
+                <td>{{ item.nickname }}</td><td class="preview" [title]="item.content">{{ item.content }}</td>
+                <td>{{ categories[item.category] }}</td><td><time [attr.datetime]="item.createdAt">{{ item.createdAt | date:'dd.MM.yyyy HH:mm' }}</time></td>
+                <td><span class="tag" [attr.data-status]="item.status === 'Processed' ? 'active' : 'reserved'">{{ itemStatuses[item.status] }}</span></td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (!error()) {
+      <p class="queue-empty">Нет обращений по выбранному фильтру.</p>
+    }
+  </section>
+
+  <dialog #detailsDialog class="panel support-dialog" aria-labelledby="request-title" (close)="detail.set(null)"
+    (cancel)="busy() && $event.preventDefault()">
+    @if (detail(); as item) {
+      <header class="dialog-heading">
+        <div><h2 id="request-title">Обращение #{{ item.request.id.slice(0, 8) }}</h2><p>{{ itemStatuses[item.request.status] }} · {{ item.request.createdAt | date:'dd.MM.yyyy HH:mm' }}</p></div>
+        <button type="button" class="icon-button" aria-label="Закрыть" [disabled]="busy()" (click)="close()"><gz-icon name="x" /></button>
+      </header>
+      <div class="details">
+        <section><h3>Пользователь</h3><p>{{ item.request.nickname }} (&#64;{{ item.login }})</p><p class="hint">ID {{ item.request.userId }}</p></section>
+        <section><h3>Сообщение</h3><p>{{ item.request.content }}</p></section>
+        <section><h3>Ответ GameZone Assistant</h3><p>{{ item.assistantReply ?? 'Ответ пока отсутствует.' }}</p></section>
+        <div class="category">
+          <label class="field">Категория обращения
+            <select #select [value]="selectedCategory()" [disabled]="busy()" (change)="selectedCategory.set($any(select.value))">
+              @for (option of categoryKeys; track option) { <option [value]="option">{{ categories[option] }}</option> }
+            </select>
+          </label>
+          <button type="button" class="button" [disabled]="busy() || selectedCategory() === item.request.category" (click)="save(false)">Сохранить категорию</button>
+        </div>
+        @if (detailError()) { <p class="notice" role="alert">{{ detailError() }}</p> }
+        @if (item.request.status === 'New') {
+          <label class="field">Ответ администратора
+            <textarea #text rows="4" maxlength="2000" [value]="reply()" [readOnly]="busy()" (input)="reply.set(text.value)"></textarea>
+          </label>
+          <div class="actions"><button type="button" class="button primary" [disabled]="busy()" (click)="save(true)">Отметить обработанным</button></div>
+        } @else {
+          <section><h3>Ответ администратора</h3><p>{{ item.adminReply ?? 'Без ответа.' }}</p><p class="hint">Обработано {{ item.processedAt | date:'dd.MM.yyyy HH:mm' }}</p></section>
+        }
+      </div>
+    }
+  </dialog>
+</div>

@@ -25,3 +25,16 @@ public sealed record TransactionDto(Guid Id, Guid UserId, Guid? BookingId, strin
 public sealed record TariffDto(string Id, string Name, decimal Hours, string? FixedStart, long WeekdayPrice, long WeekendPrice);
 public sealed record StatisticsDto(int Total, int Free, int Busy, int Blocked, int UserCount, int ActiveBookings, long Revenue);
 
+public sealed record ChatInput(string Content);
+public sealed record CategoryInput(string Category);
+public sealed record ProcessSupportInput(string? AdminReply, string? Category);
+public sealed record ChatMessageDto(Guid Id, string Content, string Role, DateTime CreatedAt);
+public sealed record ChatStatusDto(bool Available);
+public sealed record ChatExchangeDto(ChatMessageDto Message, ChatMessageDto Reply, bool Available);
+public sealed record SupportItemDto(Guid Id, Guid UserId, string Nickname, string Content, string Category,
+    string Status, DateTime CreatedAt);
+public sealed record SupportDetailDto(SupportItemDto Request, string Login, string? AssistantReply,
+    DateTime? ProcessedAt, Guid? ProcessedBy, string? AdminReply);
+public sealed record SupportCountDto(string Status, string Category, int Count);
+public sealed record SupportListDto(IReadOnlyList<SupportItemDto> Requests, IReadOnlyList<SupportCountDto> Counts);
+

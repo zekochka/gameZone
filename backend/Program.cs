@@ -30,6 +30,8 @@ builder.Services.AddDbContext<ClubDb>(options => options.UseSqlite(connection.Co
 builder.Services.AddHealthChecks().AddCheck<SqliteHealthCheck>("sqlite");
 builder.Services.AddScoped<IdentityService>();
 builder.Services.AddScoped<ClubService>();
+builder.Services.AddScoped<SupportService>();
+builder.Services.AddHttpClient<OllamaService>(client => client.Timeout = TimeSpan.FromSeconds(35));
 builder.Services.AddControllers(options => options.Filters.Add(new ProducesAttribute("application/json")))
     .AddJsonOptions(options => options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict)
     .ConfigureApiBehaviorOptions(options =>

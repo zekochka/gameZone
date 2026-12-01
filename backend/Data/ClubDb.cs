@@ -12,6 +12,8 @@ public sealed class ClubDb(DbContextOptions<ClubDb> options) : DbContext(options
     public DbSet<Booking> Bookings => Set<Booking>();
     public DbSet<Transaction> Transactions => Set<Transaction>();
     public DbSet<Tariff> Tariffs => Set<Tariff>();
+    public DbSet<ChatMessage> ChatMessages => Set<ChatMessage>();
+    public DbSet<SupportRequest> SupportRequests => Set<SupportRequest>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -49,6 +51,26 @@ public sealed class ClubDb(DbContextOptions<ClubDb> options) : DbContext(options
         });
         model.Entity<Tariff>().ToTable(table => table.HasCheckConstraint("CK_Tariffs_Prices",
             "WeekdayPrice > 0 AND WeekendPrice > 0 AND DurationMinutes > 0"));
+        model.Entity<ChatMessage>(message =>
+        {
+            message.Property(x => x.Role).HasConversion<string>();
+            message.HasIndex(x => new { x.UserId, x.CreatedAt });
+            message.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            message.ToTable(table => table.HasCheckConstraint("CK_ChatMessages_Role", "Role IN ('User', 'Assistant', 'Admin')"));
+        });
+        model.Entity<SupportRequest>(request =>
+        {
+            request.Property(x => x.Status).HasConversion<string>();
+            request.HasIndex(x => new { x.Status, x.Category, x.CreatedAt });
+            request.HasOne(x => x.User).WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne(x => x.Message).WithOne().HasForeignKey<SupportRequest>(x => x.MessageId).OnDelete(DeleteBehavior.Restrict);
+            request.HasOne<User>().WithMany().HasForeignKey(x => x.ProcessedBy).OnDelete(DeleteBehavior.Restrict);
+            request.ToTable(table =>
+            {
+                table.HasCheckConstraint("CK_SupportRequests_Category", "Category IN ('booking', 'technical', 'payment', 'unknown')");
+                table.HasCheckConstraint("CK_SupportRequests_Status", "Status IN ('New', 'Processed')");
+            });
+        });
     }
 
     public async Task<T> WriteAsync<T>(Func<Task<T>> write, CancellationToken ct)

@@ -29,6 +29,7 @@
     }
     @if (auth.isAdmin()) {
       <a routerLink="/admin" routerLinkActive="current" ariaCurrentWhenActive="page"><gz-icon name="shield" />Управление</a>
+      <a routerLink="/support" routerLinkActive="current" ariaCurrentWhenActive="page"><gz-icon name="message" />Вопросы</a>
     }
   </nav>
   @if (!auth.isAdmin()) {
