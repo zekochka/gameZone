@@ -71,12 +71,11 @@ cd $env:USERPROFILE
 git clone https://github.com/zekochka/gameZone.git
 cd gameZone\backend
 
-$env:ASPNETCORE_ENVIRONMENT = "Development"
 dotnet restore
 dotnet run
 ```
 
-Оставь окно открытым. Backend создаст локальную базу SQLite, JWT-ключ и учебного администратора. Проверь, что API отвечает. [Проверка Backend](http://localhost:5080/health)
+Оставь окно открытым. `dotnet run` использует локальный профиль `Development`. Backend создаст локальную базу SQLite, JWT-ключ и учебного администратора. Проверь, что API отвечает. [Проверка Backend](http://localhost:5080/health)
 
 ### 3. Второе окно PowerShell — Frontend
 
