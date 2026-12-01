@@ -154,6 +154,7 @@ class Prediction:
     seconds: float | None = None
     input_tokens: int | None = None
     output_tokens: int | None = None
+    generation_ns: int | None = None
 
 
 def classify_baseline(message):
@@ -209,7 +210,10 @@ def classify_ollama(message, few_shot):
         category = result["category"]
     token_counts = (payload.get("prompt_eval_count"), payload.get("eval_count"))
     input_tokens, output_tokens = (n if type(n) is int and n >= 0 else None for n in token_counts)
-    return Prediction(category, perf_counter() - started, input_tokens, output_tokens)
+    generation_ns = payload.get("eval_duration")
+    if type(generation_ns) is not int or generation_ns < 0:
+        generation_ns = None
+    return Prediction(category, perf_counter() - started, input_tokens, output_tokens, generation_ns)
 
 
 @dataclass(frozen=True)
@@ -254,12 +258,20 @@ def print_metrics(name, metrics, predictions):
     print(f"{'':12}" + "".join(f"{label:>12}" for label in LABELS))
     for label, row in zip(LABELS, metrics.matrix, strict=True):
         print(f"{label:12}" + "".join(f"{count:>12}" for count in row))
+    print_usage(predictions)
+
+
+def print_usage(predictions):
     times = [prediction.seconds for prediction in predictions if prediction.seconds is not None]
     if times:
         total_seconds = sum(times)
         print(f"Время обработки: {total_seconds:.6f} с всего, {1000 * total_seconds / len(times):.3f} мс/обращение")
     else:
         print("Время обработки: нет данных")
+    generation_times = [prediction.generation_ns for prediction in predictions if prediction.generation_ns is not None]
+    if generation_times:
+        print(f"Время генерации: {sum(generation_times) / 1_000_000_000:.6f} с "
+              f"(данные для {len(generation_times)}/{len(predictions)})")
     for title, field in (("Входные токены", "input_tokens"), ("Выходные токены", "output_tokens")):
         values = [getattr(prediction, field) for prediction in predictions]
         measured = [value for value in values if value is not None]
@@ -271,11 +283,14 @@ def print_metrics(name, metrics, predictions):
 
 def print_ambiguity_check(classify):
     passed = 0
+    predictions = []
     for case in AMBIGUOUS_CASES:
         prediction = classify(case.text)
+        predictions.append(prediction)
         passed += prediction.category == UNKNOWN
         print(f"  {case.id}: {prediction.category:<10} {route(prediction.category)}")
     print(f"Передача неоднозначных обращений администратору: {passed}/{len(AMBIGUOUS_CASES)}")
+    print_usage(predictions)
     return passed == len(AMBIGUOUS_CASES)
 
 
